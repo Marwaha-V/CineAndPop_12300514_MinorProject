@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cine and Pop — Book Cinema Tickets, IMAX &amp; 4DX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <!-- CUSTOM 5-SECOND VELVET THEATRE CURTAIN LOADING SCREEN -->
+  <div id="appLoader" class="app-loader">
+    <div class="curtain-valance"></div>
+    <div class="gift-curtain gift-curtain-left"></div>
+    <div class="gift-curtain gift-curtain-right"></div>
+    <div class="loader-core">
+      <div class="loader-brand">
+        <span class="brand-logo" style="font-size:2.3rem;">Cine &amp; Pop</span>
+        <span class="brand-badge">THEATRES</span>
+      </div>
+      <p class="loader-tagline" id="loaderStatusText">Drawing Theatre Curtains...</p>
+      <div class="loader-bar-track">
+        <div class="loader-bar-fill" id="loaderBarFill"></div>
+      </div>
+      <span class="loader-pct" id="loaderPct">0%</span>
+    </div>
+  </div>
+
+  <!-- TOP NAVBAR -->
+  <header class="navbar no-print">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="#" class="brand" id="brandHomeBtn">
+          <span class="brand-logo">Cine &amp; Pop</span>
+          <span class="brand-badge">CINEMAS</span>
+        </a>
+
+        <div class="city-pill">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#a78bfa" stroke-width="2.2"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <select id="citySelect" aria-label="Select City">
+            <option value="All Cities">All Cities</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="nav-search">
+        <svg class="ui-icon search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#94a3b8" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="Search movies, Punjabi cinema, actors, languages..." />
+      </div>
+
+      <nav class="nav-right">
+        <button class="nav-tab active" data-view="home" id="navHomeBtn">Now Showing</button>
+        <button class="nav-tab" data-view="timeline" id="navTimelineBtn">Tonight Timeline</button>
+        <button class="nav-tab" data-view="poll" id="navPollBtn">Watch-Party Poll</button>
+        <button class="nav-tab" data-view="bookings" id="navBookingsBtn">My Bookings</button>
+        <button class="nav-tab hidden" data-view="admin" id="navAdminBtn">Admin Panel</button>
+        <button class="sound-toggle-btn" id="langToggleBtn" title="Switch English / ਪੰਜਾਬੀ">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span>EN | ਪੰਜਾਬੀ</span>
+        </button>
+        <button class="sound-toggle-btn" id="soundToggleBtn" title="Toggle Sound FX">SFX ON</button>
+        <div id="authArea">
+          <button class="btn-primary btn-sm" id="openAuthBtn">Sign In</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="container no-print">
+    <!-- HOME VIEW -->
+    <section id="viewHome">
+      <!-- Featured Hero Banner -->
+      <div id="heroBanner" class="hero-banner"></div>
+
+      <!-- Smart Filters Bar -->
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label>Language</label>
+          <div id="langPills" class="pill-row"></div>
+        </div>
+        <div class="filter-group">
+          <label>Format</label>
+          <div id="formatPills" class="pill-row"></div>
+        </div>
+        <div class="filter-group">
+          <label>Genre</label>
+          <select id="genreSelect" class="filter-select">
+            <option value="All">All Genres</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- AI Mood & Genre Matcher -->
+      <div class="ai-mood-bar">
+        <div class="ai-mood-label">
+          <span class="ai-spark">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#c4b5fd" stroke-width="2.2"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+            AI Mood Matcher
+          </span>
+          <small class="muted-text" id="aiMoodSub">Personalized TF-IDF Match Score</small>
+        </div>
+        <div id="moodPills" class="pill-row">
+          <button class="pill active" data-mood="all">All Moods</button>
+          <button class="pill" data-mood="comedy">Pollywood &amp; Comedy</button>
+          <button class="pill" data-mood="action">Action &amp; Thrills</button>
+          <button class="pill" data-mood="scifi">Sci-Fi &amp; IMAX</button>
+          <button class="pill" data-mood="romance">Date Night</button>
+          <button class="pill" data-mood="family">Family Fun</button>
+        </div>
+      </div>
+
+      <!-- Cinema Trivia Reward Banner -->
+      <div class="trivia-banner" id="triviaBanner">
+        <div class="trivia-left">
+          <span class="trivia-badge">TRIVIA REWARD</span>
+          <span id="triviaPromptText">Answer 1 quick cinema question to unlock an instant <strong>₹50 OFF</strong> (TRIVIA50)!</span>
+        </div>
+        <div class="trivia-actions" id="triviaActions">
+          <button class="btn-secondary btn-sm" id="startTriviaBtn">Play Quick Trivia →</button>
+        </div>
+      </div>
+
+      <!-- Top 10 Trending Ranked Row -->
+      <div id="top10Section" class="top10-section">
+        <div class="section-head" style="margin-bottom:10px;">
+          <h2>Top 10 Trending Now</h2>
+          <span class="muted-text">Ranked by Rating &amp; Audience Hype</span>
+        </div>
+        <div id="top10Row" class="top10-row"></div>
+      </div>
+
+      <!-- Movies Grid -->
+      <div class="section-head">
+        <h2><span id="moviesHeadingPrefix">Movies in</span> <span id="activeCityLabel">All Cities</span></h2>
+        <span id="movieCountLabel" class="muted-text"></span>
+      </div>
+      <div id="moviesGrid" class="movies-grid"></div>
+    </section>
+
+    <!-- MOVIE DETAIL & SHOWTIMES VIEW -->
+    <section id="viewMovieDetail" class="hidden">
+      <button class="btn-ghost back-btn" id="backToHomeBtn">← Back to Movies</button>
+      <div id="movieDetailHero" class="detail-hero"></div>
+
+      <div class="showtimes-panel">
+        <div class="showtimes-header">
+          <div>
+            <h3>Select Date &amp; Showtime</h3>
+            <p class="muted-text">Ticket tier pricing: Recliner, Prime &amp; Classic seats</p>
+          </div>
+          <div id="dateTabs" class="date-tabs"></div>
+        </div>
+        <div id="theatersList" class="theaters-list"></div>
+      </div>
+
+      <!-- MOCTALE-INSPIRED NO-SPOILER FRIEND REVIEWS -->
+      <div class="reviews-panel mt-20">
+        <div class="section-head" style="margin-bottom:12px;">
+          <div>
+            <h3>No-Spoiler Friend Reactions</h3>
+            <p class="muted-text">Honest 1-line verdicts from moviegoers (max 140 chars)</p>
+          </div>
+          <span class="badge-accent">NO SPOILERS</span>
+        </div>
+        <form id="addReviewForm" class="review-form">
+          <select id="reviewVerdictSelect" class="filter-select" style="max-width:150px;">
+            <option value="Go For It">Go For It</option>
+            <option value="Timepass">Timepass</option>
+            <option value="Skip">Skip</option>
+          </select>
+          <input type="text" id="reviewCommentInput" maxlength="140" placeholder="Drop a 1-line spoiler-free verdict..." required />
+          <button type="submit" class="btn-primary btn-sm">Post Reaction</button>
+        </form>
+        <div id="movieReviewsList" class="reviews-list mt-16"></div>
+      </div>
+    </section>
+
+    <!-- TONIGHT NEAR ME TIMELINE VIEW -->
+    <section id="viewTimeline" class="hidden">
+      <div class="section-head">
+        <div>
+          <h2>Tonight Near Me — Live Showtime Timeline</h2>
+          <p class="muted-text">Browse by departure time instead of movie title. Pick a slot and book seats in one click.</p>
+        </div>
+        <div id="timelineSlotFilters" class="pill-row">
+          <button class="pill-btn active" data-slot="ALL">All Tonight</button>
+          <button class="pill-btn" data-slot="10:30 AM">10:30 AM</button>
+          <button class="pill-btn" data-slot="01:45 PM">01:45 PM</button>
+          <button class="pill-btn" data-slot="05:15 PM">05:15 PM</button>
+          <button class="pill-btn" data-slot="08:30 PM">08:30 PM</button>
+          <button class="pill-btn" data-slot="10:45 PM">10:45 PM</button>
+        </div>
+      </div>
+      <div id="timelineList" class="timeline-list"></div>
+    </section>
+
+    <!-- GROUP WATCH-PARTY POLL VIEW -->
+    <section id="viewPoll" class="hidden">
+      <div class="section-head">
+        <div>
+          <h2>Group Watch-Party Poll</h2>
+          <p class="muted-text">Can't decide with friends? Pick 2–4 movies, share the live poll link, and book the winner.</p>
+        </div>
+      </div>
+      <div class="poll-grid">
+        <div class="admin-card">
+          <h3>1. Pick Movies for Your Group (2–4)</h3>
+          <div id="pollMoviePicker" class="poll-picker-list"></div>
+          <button class="btn-primary btn-full mt-16" id="createPollBtn">Create Live Watch-Party Poll →</button>
+        </div>
+        <div class="admin-card" id="activePollCard">
+          <h3>2. Live Friend Voting</h3>
+          <p class="muted-text" id="pollEmptyMsg">Create a poll on the left or open a shared poll link to vote live.</p>
+          <div id="pollResultsWrap" class="hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY BOOKINGS VIEW -->
+    <section id="viewBookings" class="hidden">
+      <div class="section-head">
+        <h2>My Tickets &amp; Booking History</h2>
+      </div>
+      <div id="bookingsList" class="bookings-list"></div>
+    </section>
+
+    <!-- ADMIN PANEL VIEW -->
+    <section id="viewAdmin" class="hidden">
+      <div class="section-head">
+        <h2>Cine &amp; Pop Admin Console</h2>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button class="btn-secondary btn-sm" id="syncLiveBtn">🔄 Sync Real Movies &amp; Punjab Theaters</button>
+          <span class="badge-accent">LIVE DATABASE MANAGEMENT</span>
+        </div>
+      </div>
+
+      <div id="adminStats" class="stats-grid"></div>
+
+      <div class="admin-grid">
+        <!-- Add Movie Form -->
+        <div class="admin-card">
+          <h3>+ Add New Movie</h3>
+          <form id="addMovieForm" class="stack-form">
+            <input type="text" id="mTitle" placeholder="Movie Title *" required />
+            <input type="text" id="mTagline" placeholder="Tagline (e.g. EXPERIENCE IN IMAX)" />
+            <div class="form-row-2">
+              <input type="text" id="mGenre" placeholder="Genre (e.g. Romance / Comedy)" value="Comedy / Drama" />
+              <input type="text" id="mLang" placeholder="Language (e.g. Punjabi / Hindi)" value="Punjabi" />
+            </div>
+            <div class="form-row-3">
+              <input type="text" id="mFormats" placeholder="Formats" value="2D" />
+              <input type="number" id="mDuration" placeholder="Mins" value="138" />
+              <input type="text" id="mCert" placeholder="Rating" value="U" />
+            </div>
+            <div class="form-row-2">
+              <input type="text" id="mCast" placeholder="Cast Names" value="Diljit Dosanjh, Neeru Bajwa" />
+              <input type="color" id="mColor" value="#8b5cf6" title="Theme Accent Color" />
+            </div>
+            <input type="url" id="mPosterUrl" placeholder="Custom Poster URL (optional - auto-generates if blank)" />
+            <input type="url" id="mTrailerUrl" placeholder="YouTube Trailer Embed URL (e.g. https://www.youtube.com/embed/...)" />
+            <textarea id="mDesc" rows="2" placeholder="Synopsis / Description *" required></textarea>
+            <label class="checkbox-row">
+              <input type="checkbox" id="mAutoShows" checked />
+              <span>Auto-create sample showtimes for Today &amp; Tomorrow</span>
+            </label>
+            <button type="submit" class="btn-primary">Publish Movie</button>
+          </form>
+        </div>
+
+        <!-- Add Showtime Form -->
+        <div class="admin-card">
+          <h3>+ Schedule Showtime</h3>
+          <form id="addShowForm" class="stack-form">
+            <select id="sMovieId" required></select>
+            <select id="sTheaterId" required></select>
+            <div class="form-row-2">
+              <input type="date" id="sDate" required />
+              <input type="text" id="sTime" placeholder="e.g. 07:30 PM" value="07:30 PM" required />
+            </div>
+            <div class="form-row-3">
+              <select id="sFormat">
+                <option value="2D">2D</option>
+                <option value="IMAX">IMAX</option>
+                <option value="4DX">4DX</option>
+                <option value="Dolby Atmos">Dolby Atmos</option>
+              </select>
+              <input type="text" id="sScreen" value="AUDI 01" placeholder="Screen" />
+              <input type="number" id="sPrice" value="250" min="100" placeholder="Base ₹" />
+            </div>
+            <button type="submit" class="btn-primary">Add Showtime</button>
+          </form>
+
+          <h4 class="subhead">Active Movies</h4>
+          <div id="adminMoviesList" class="admin-mini-list"></div>
+        </div>
+      </div>
+
+      <div class="admin-card mt-20">
+        <h3>Recent Customer Bookings</h3>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Customer</th>
+                <th>Movie &amp; Show</th>
+                <th>Seats</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="adminBookingsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SEAT MAP & CHECKOUT MODAL -->
+  <div id="seatModal" class="modal hidden no-print">
+    <div class="modal-backdrop" data-close="seatModal"></div>
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3 id="seatModalTitle">Movie Title</h3>
+          <p id="seatModalSub" class="muted-text"></p>
+        </div>
+        <button class="close-btn" data-close="seatModal">✕</button>
+      </div>
+
+      <!-- STEP 1: SEAT SELECTION -->
+      <div id="stepSeats" class="modal-body">
+        <div class="autopick-bar">
+          <div class="autopick-left">
+            <span><strong>Smart Seat Auto-Picker</strong></span>
+            <select id="autoPickCount" class="filter-select" style="padding:4px 8px;font-size:0.82rem;">
+              <option value="1">1 Guest</option>
+              <option value="2" selected>2 Guests</option>
+              <option value="3">3 Guests</option>
+              <option value="4">4 Guests</option>
+              <option value="5">5 Guests</option>
+              <option value="6">6 Guests</option>
+            </select>
+            <button type="button" class="btn-secondary btn-sm" id="autoPickBtn">Auto-Pick Best Seats</button>
+          </div>
+          <div id="seatViewPreview" class="seat-view-preview">
+            Select any seat to preview screen angle &amp; Dolby acoustic score
+          </div>
+        </div>
+
+        <div class="seat-legend">
+          <span><i class="legend-box available"></i> Available</span>
+          <span><i class="legend-box selected"></i> Selected</span>
+          <span><i class="legend-box held"></i> Held (5m)</span>
+          <span><i class="legend-box sold"></i> Sold</span>
+          <span id="seatHoldTimerBadge" class="hold-timer-badge hidden">Hold: <strong id="seatHoldTimer">05:00</strong></span>
+          <span class="muted-text">Max 8 seats per booking</span>
+        </div>
+
+        <div class="screen-wrapper">
+          <div class="cinema-screen"></div>
+          <p class="screen-label">ALL EYES THIS WAY PLEASE</p>
+        </div>
+
+        <div id="seatGridContainer" class="seat-grid-container"></div>
+
+        <div class="checkout-bar">
+          <div>
+            <div class="muted-text">Selected Seats (<span id="selectedCount">0</span>)</div>
+            <div id="selectedSeatsText" class="bold-text">None</div>
+          </div>
+          <div class="checkout-bar-right">
+            <div class="price-display">
+              <span class="muted-text">Seats Total</span>
+              <strong id="seatTotalDisplay">₹0</strong>
+            </div>
+            <button id="toSnacksBtn" class="btn-primary" disabled>Add Snacks &amp; Review →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: SNACKS & PROMO REVIEW -->
+      <div id="stepCheckout" class="modal-body hidden">
+        <button class="btn-ghost btn-sm mb-12" id="backToSeatsBtn">← Change Seats</button>
+        <div class="checkout-grid">
+          <div class="checkout-left">
+            <h4>Grab a Bite Before the Show</h4>
+            <label class="checkbox-row mb-12" style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);padding:8px 12px;border-radius:10px;">
+              <input type="checkbox" id="inSeatDeliveryToggle" checked />
+              <span><strong>In-Seat Interval Delivery</strong> — Deliver snacks directly to my seats during intermission</span>
+            </label>
+            <div id="snacksList" class="snacks-list"></div>
+
+            <h4 class="mt-20">Apply Promo Code</h4>
+            <div id="promoHints" class="promo-hints"></div>
+            <div class="promo-input-row">
+              <input type="text" id="promoInput" placeholder="Enter code (e.g. PUNJAB100, CINEPOP50, BOGO)" />
+              <button class="btn-secondary" id="applyPromoBtn">Apply</button>
+            </div>
+            <p id="promoStatusMsg" class="promo-msg"></p>
+          </div>
+
+          <div class="checkout-right">
+            <div class="summary-card">
+              <h4>Booking Summary</h4>
+              <div id="summaryDetails" class="summary-lines"></div>
+
+              <!-- Group Split-Pay Widget -->
+              <div class="split-pay-box mt-16">
+                <div class="split-pay-head">
+                  <span><strong>Group Split-Pay</strong></span>
+                  <label class="switch-inline">
+                    <input type="checkbox" id="splitPayToggle" />
+                    <span>Enable</span>
+                  </label>
+                </div>
+                <div id="splitPayBody" class="split-pay-body hidden">
+                  <div class="split-controls">
+                    <span class="muted-text">Split among:</span>
+                    <select id="splitCountSelect" class="filter-select" style="padding:4px 8px;font-size:0.82rem;">
+                      <option value="2">2 Friends</option>
+                      <option value="3">3 Friends</option>
+                      <option value="4">4 Friends</option>
+                      <option value="5">5 Friends</option>
+                      <option value="6">6 Friends</option>
+                    </select>
+                  </div>
+                  <div class="split-result-row">
+                    <span>Each pays: <strong id="splitPerPersonAmt">₹0</strong></span>
+                    <button type="button" class="btn-secondary btn-sm" id="copySplitLinkBtn">Copy Split Link</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 'Leave By' Commute Timer -->
+              <div class="split-pay-box mt-16">
+                <div class="split-pay-head">
+                  <span><strong>'Leave By' Commute Timer</strong></span>
+                  <span id="leaveByTimeBadge" style="color:#4ade80;font-weight:700;font-size:0.85rem;">—</span>
+                </div>
+                <div class="split-controls mt-8" style="margin-top:8px;gap:8px;">
+                  <select id="commuteDist" class="filter-select" style="padding:4px 8px;font-size:0.8rem;">
+                    <option value="12">~3 km (12 mins)</option>
+                    <option value="25" selected>~8 km (25 mins)</option>
+                    <option value="40">~15 km (40 mins)</option>
+                  </select>
+                  <select id="commuteMode" class="filter-select" style="padding:4px 8px;font-size:0.8rem;">
+                    <option value="1.0">Car / Cab</option>
+                    <option value="0.75">Bike / Scooter</option>
+                    <option value="1.2">Auto / Bus</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="gateway-badge-box mt-16">
+                <span class="gateway-lock-icon">🔒</span>
+                <div>
+                  <strong>Cine &amp; Pop Pay Simulated Gateway</strong>
+                  <p class="muted-text" style="font-size:0.75rem;">Simulate UPI QR Scan, 3D-Secure Card OTP, or NetBanking</p>
+                </div>
+              </div>
+
+              <button id="openGatewayBtn" class="btn-primary btn-full mt-16">
+                Proceed to Payment (<span id="finalPayAmount">₹0</span>) →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- YOUTUBE TRAILER MODAL -->
+  <div id="trailerModal" class="modal hidden no-print">
+    <div class="modal-backdrop" data-close="trailerModal"></div>
+    <div class="modal-dialog modal-trailer">
+      <div class="modal-header">
+        <div>
+          <h3 id="trailerModalTitle">Movie Trailer</h3>
+          <p id="trailerModalSub" class="muted-text">Official Cinema Teaser</p>
+        </div>
+        <button class="close-btn" data-close="trailerModal">✕</button>
+      </div>
+      <div class="trailer-video-container">
+        <iframe id="trailerIframe" src="" title="Movie Trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAZORPAY / CINE & POP PAY SIMULATED GATEWAY MODAL -->
+  <div id="gatewayModal" class="modal hidden no-print">
+    <div class="modal-backdrop" data-close="gatewayModal"></div>
+    <div class="modal-dialog modal-gateway">
+      <!-- Gateway Header -->
+      <div class="gateway-header">
+        <div class="gateway-branding">
+          <div class="gateway-logo">
+            <span class="rzp-dot"></span>
+            <strong>Cine&amp;Pop<span>Pay</span></strong>
+          </div>
+          <span class="sandbox-tag">SANDBOX SIMULATOR</span>
+        </div>
+        <div class="gateway-amount-box">
+          <small>AMOUNT TO PAY</small>
+          <strong id="gwAmountDisplay">₹0</strong>
+        </div>
+        <button class="close-btn-gw" data-close="gatewayModal">✕</button>
+      </div>
+
+      <!-- Main Gateway Body -->
+      <div class="gateway-body">
+        <div class="gw-sidebar">
+          <button class="gw-nav-btn active" data-gw-tab="upi">
+            <span class="gw-icon">⚡</span>
+            <div><strong>UPI / QR Code</strong><small>GPay, PhonePe, Paytm</small></div>
+          </button>
+          <button class="gw-nav-btn" data-gw-tab="card">
+            <span class="gw-icon">💳</span>
+            <div><strong>Debit / Credit Card</strong><small>Visa, Mastercard, RuPay</small></div>
+          </button>
+          <button class="gw-nav-btn" data-gw-tab="netbanking">
+            <span class="gw-icon">🏦</span>
+            <div><strong>NetBanking</strong><small>HDFC, SBI, PNB, ICICI</small></div>
+          </button>
+        </div>
+
+        <div class="gw-main-pane">
+          <!-- TAB 1: UPI & QR SCAN -->
+          <div id="gwTabUpi" class="gw-tab-content">
+            <div class="upi-header">
+              <h4>Scan QR to Pay with Any UPI App</h4>
+              <p class="muted-text">Point your mobile camera or GPay / PhonePe / Paytm scanner</p>
+            </div>
+            <div class="qr-scanner-card">
+              <div class="qr-scan-frame">
+                <div id="gwQrBox" class="gw-qr-box"></div>
+                <div class="qr-laser-line"></div>
+              </div>
+              <div class="qr-timer-pill">
+                ⏳ Code expires in <strong id="gwTimerText">03:00</strong>
+              </div>
+            </div>
+            <div class="quick-sim-box">
+              <p class="muted-text" style="font-size:0.8rem;text-align:center;">Testing in College Presentation? Click below to simulate app authorization:</p>
+              <button class="btn-gw-action btn-full" id="simUpiApproveBtn">
+                ⚡ Simulate UPI App Approval (Fast Confirm)
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 2: CREDIT / DEBIT CARD -->
+          <div id="gwTabCard" class="gw-tab-content hidden">
+            <!-- Virtual Card Mockup -->
+            <div class="virtual-card">
+              <div class="vcard-top">
+                <span class="vcard-chip"></span>
+                <span class="vcard-network" id="vcardNetwork">VISA</span>
+              </div>
+              <div class="vcard-number" id="vcardNumDisplay">•••• •••• •••• ••••</div>
+              <div class="vcard-bottom">
+                <div>
+                  <small>CARD HOLDER</small>
+                  <strong id="vcardHolderDisplay">AARAV SHARMA</strong>
+                </div>
+                <div>
+                  <small>EXPIRES</small>
+                  <strong id="vcardExpDisplay">12/28</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Inputs -->
+            <form id="gwCardForm" class="stack-form mt-16">
+              <input type="text" id="gwCardNum" placeholder="Card Number (e.g. 4242 4242 4242 4242)" maxlength="19" value="4242 8812 9934 1122" required />
+              <div class="form-row-2">
+                <input type="text" id="gwCardHolder" placeholder="Name on Card" value="Aarav Sharma" required />
+                <div style="display:flex;gap:6px;">
+                  <input type="text" id="gwCardExp" placeholder="MM/YY" maxlength="5" value="12/28" style="width:50%;" required />
+                  <input type="password" id="gwCardCvv" placeholder="CVV" maxlength="3" value="789" style="width:50%;" required />
+                </div>
+              </div>
+              <button type="submit" class="btn-gw-action btn-full">
+                Proceed to 3D Secure Verification →
+              </button>
+            </form>
+          </div>
+
+          <!-- TAB 3: NETBANKING -->
+          <div id="gwTabNetbanking" class="gw-tab-content hidden">
+            <h4>Select Your Bank</h4>
+            <div class="bank-grid">
+              <button class="bank-tile active" data-bank="HDFC Bank">
+                <span class="bank-badge-icon">🏛️</span>
+                <strong>HDFC Bank</strong>
+              </button>
+              <button class="bank-tile" data-bank="State Bank of India">
+                <span class="bank-badge-icon">🏛️</span>
+                <strong>SBI</strong>
+              </button>
+              <button class="bank-tile" data-bank="Punjab National Bank">
+                <span class="bank-badge-icon">🏛️</span>
+                <strong>PNB (Punjab)</strong>
+              </button>
+              <button class="bank-tile" data-bank="ICICI Bank">
+                <span class="bank-badge-icon">🏛️</span>
+                <strong>ICICI</strong>
+              </button>
+              <button class="bank-tile" data-bank="Axis Bank">
+                <span class="bank-badge-icon">🏛️</span>
+                <strong>Axis Bank</strong>
+              </button>
+              <button class="bank-tile" data-bank="Kotak Mahindra">
+                <span class="bank-badge-icon">🏛️</span>
+                <strong>Kotak</strong>
+              </button>
+            </div>
+            <button class="btn-gw-action btn-full mt-16" id="simBankPayBtn">
+              Authorize Bank Transfer (₹<span id="gwBankAmount">0</span>)
+            </button>
+          </div>
+
+          <!-- STEP: 3D SECURE OTP SIMULATOR -->
+          <div id="gwOtpScreen" class="gw-tab-content hidden">
+            <div class="otp-dialog-box">
+              <div class="bank-verified-header">
+                <span class="bank-shield">🛡️</span>
+                <div>
+                  <strong>Verified by 3D-Secure</strong>
+                  <small class="muted-text">Simulated Bank Authentication</small>
+                </div>
+              </div>
+              <p style="margin:12px 0 6px;font-size:0.88rem;">
+                A simulated One-Time Password (OTP) has been sent to your registered mobile ending in <strong>••• 9812</strong>.
+              </p>
+              <div class="otp-input-wrap">
+                <input type="text" id="gwOtpInput" placeholder="Enter 6-Digit OTP" maxlength="6" value="842910" />
+                <button type="button" class="btn-ghost btn-sm" id="fillOtpBtn">Auto-fill</button>
+              </div>
+              <p class="muted-text" style="font-size:0.75rem;margin-top:6px;">Demo test code: <strong>842910</strong> or any 6 digits</p>
+              <button class="btn-gw-action btn-full mt-16" id="confirmOtpBtn">
+                Confirm &amp; Pay Now
+              </button>
+            </div>
+          </div>
+
+          <!-- STEP: PROCESSING LOADER SCREEN -->
+          <div id="gwProcessingScreen" class="gw-tab-content hidden">
+            <div class="processing-wrap">
+              <div class="gw-spinner"></div>
+              <h3 id="gwProcessTitle">Contacting Bank Gateway...</h3>
+              <p class="muted-text" id="gwProcessSub">Locking reserved seats &amp; authenticating transaction</p>
+              <div class="progress-bar-wrap">
+                <div class="progress-bar-fill" id="gwProgressBar"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="gateway-footer">
+        <span>🔒 256-Bit Encrypted Simulated Gateway</span>
+        <span>Zero Real Money Deducted</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL (MOCTALE-STYLE SPLIT MOVING POSTER SIGN UP / SIGN IN) -->
+  <div id="authModal" class="modal hidden no-print">
+    <div class="modal-backdrop" data-close="authModal"></div>
+    <div class="modal-dialog auth-split-dialog">
+      <button class="close-btn auth-close-abs" data-close="authModal">✕</button>
+
+      <!-- Left: 3-Column Moving Poster Wall -->
+      <div class="auth-marquee-side">
+        <div class="auth-marquee-grid">
+          <div class="marquee-col col-up" id="authCol1"></div>
+          <div class="marquee-col col-down" id="authCol2"></div>
+          <div class="marquee-col col-up" id="authCol3"></div>
+        </div>
+        <div class="auth-marquee-vignette"></div>
+      </div>
+
+      <!-- Right: Minimal Brand + Clean White Card -->
+      <div class="auth-form-side">
+        <div class="auth-brand-top">
+          <span class="brand-logo" style="font-size:1.75rem;">CINE &amp; POP</span>
+        </div>
+
+        <div class="auth-white-card" style="position:relative;overflow:hidden;">
+          <div id="authSuccessOverlay" class="auth-success-overlay hidden">
+            <div class="auth-success-ring">
+              <svg class="auth-check-svg" viewBox="0 0 52 52" width="58" height="58">
+                <circle class="auth-check-circle" cx="26" cy="26" r="24" fill="none" stroke="#10b981" stroke-width="3"/>
+                <path class="auth-check-path" fill="none" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M15 27l7 7 15-15"/>
+              </svg>
+            </div>
+            <h4 id="authSuccessTitle">Welcome Back!</h4>
+            <p id="authSuccessSub">Entering Cine &amp; Pop...</p>
+          </div>
+          <h3 id="authTitle" class="auth-card-title">Sign In</h3>
+          <div class="auth-tabs-light">
+            <button type="button" class="auth-tab active" id="tabLogin">Sign In</button>
+            <button type="button" class="auth-tab" id="tabRegister">Sign Up</button>
+          </div>
+
+          <form id="authForm" class="stack-form">
+            <input type="text" id="authName" placeholder="Select Name / Username" class="hidden auth-light-input" />
+            <input type="email" id="authEmail" placeholder="Email Address" class="auth-light-input" required />
+            <input type="password" id="authPassword" placeholder="Password" class="auth-light-input" required />
+            <button type="submit" class="auth-purple-pill" id="authSubmitBtn">Continue</button>
+          </form>
+
+          <div class="demo-box-light">
+            <p>Quick Demo Access:</p>
+            <div class="demo-btns">
+              <button type="button" class="demo-pill-btn" id="fillUserDemo">User Demo</button>
+              <button type="button" class="demo-pill-btn" id="fillAdminDemo">Admin Demo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E-TICKET MODAL (PRINTABLE) -->
+  <div id="ticketModal" class="modal hidden">
+    <div class="modal-backdrop no-print" data-close="ticketModal"></div>
+    <div class="modal-dialog modal-ticket">
+      <div class="modal-header no-print">
+        <h3>Digital M-Ticket — Cine &amp; Pop</h3>
+        <button class="close-btn" data-close="ticketModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="printableTicket" class="ticket-pass"></div>
+        <div class="ticket-actions no-print">
+          <button class="btn-secondary" id="printTicketBtn">🖨️ Print / Save PDF</button>
+          <button class="btn-primary" data-close="ticketModal">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden no-print"></div>
+</body>
+</html>
