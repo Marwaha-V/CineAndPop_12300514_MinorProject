@@ -193,7 +193,7 @@ def init_db():
         )
         cur.execute(
             "INSERT INTO users (name, email, password_hash, is_admin) VALUES (?, ?, ?, ?)",
-            ("Cine & Pop Admin", "admin@cinepop.in", generate_password_hash("admin123"), 1),
+            ("Vansh", "admin@cinepop.in", generate_password_hash("admin123"), 1),
         )
         cur.execute(
             "INSERT INTO users (name, email, password_hash, is_admin) VALUES (?, ?, ?, ?)",
@@ -201,7 +201,7 @@ def init_db():
         )
         cur.execute(
             "INSERT INTO users (name, email, password_hash, is_admin) VALUES (?, ?, ?, ?)",
-            ("District Admin (Alias)", "admin@district.in", generate_password_hash("admin123"), 1),
+            ("Vansh", "admin@district.in", generate_password_hash("admin123"), 1),
         )
 
     # Seed Movies (Blockbusters + Top Punjabi Cinema)
