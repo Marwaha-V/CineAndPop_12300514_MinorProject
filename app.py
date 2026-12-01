@@ -2,6 +2,7 @@ import html
 import json
 import os
 import secrets
+import shutil
 import sqlite3
 import time
 from datetime import date, timedelta
@@ -14,14 +15,24 @@ import live_sync
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "cine-and-pop-college-minor-project-secret-2026")
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "district.db")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SEED_DB_PATH = os.path.join(BASE_DIR, "district.db")
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+DB_PATH = "/tmp/district.db" if IS_VERCEL else SEED_DB_PATH
 
 SEAT_ROWS = ["A", "B", "C", "D", "E", "F", "G"]
 SEAT_COLS = list(range(1, 13))
 VALID_SEATS = {f"{r}{c}" for r in SEAT_ROWS for c in SEAT_COLS}
 
 
+def ensure_writable_db():
+    if IS_VERCEL and not os.path.exists(DB_PATH):
+        if os.path.exists(SEED_DB_PATH):
+            shutil.copy2(SEED_DB_PATH, DB_PATH)
+
+
 def get_db():
+    ensure_writable_db()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -1894,6 +1905,9 @@ def api_admin_sync_live():
         "added_theaters": added_theaters,
     })
 
+
+if IS_VERCEL:
+    init_db()
 
 if __name__ == "__main__":
     init_db()

@@ -1,0 +1,9 @@
+*.pptx
+*.docx
+*.pdf
+*.zip
+*.jpg
+__pycache__/
+.venv/
+venv/
+.git/
